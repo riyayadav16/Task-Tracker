@@ -32,9 +32,9 @@ const Dashboard = () => {
 
   const confirmDelete = async () => {
     setDeleteLoading(true);
-    await deleteTask(deleteTaskId);
+    const success = await deleteTask(deleteTaskId);
     setDeleteLoading(false);
-    setDeleteTaskId(null);
+    if (!success) throw new Error("Delete failed");
   };
 
   const handleCreateClick = () => {
@@ -119,7 +119,6 @@ const Dashboard = () => {
         isOpen={!!deleteTaskId}
         onClose={() => setDeleteTaskId(null)}
         onConfirm={confirmDelete}
-        loading={deleteLoading}
       />
     </div>
   );

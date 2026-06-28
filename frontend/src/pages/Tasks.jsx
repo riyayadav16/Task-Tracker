@@ -8,21 +8,15 @@ import EmptyState from "../components/EmptyState";
 import Loader from "../components/Loader";
 import TaskForm from "../components/TaskForm";
 import ConfirmDeleteModal from "../components/ConfirmDeleteModal";
-import { useTasks } from "../context/TaskContext";
-import { useFetchTasks, useCreateTask, useUpdateTask, useDeleteTask } from "../hooks/useTasks";
+import { useTaskApi } from "../hooks/useTasks";
 
 const Tasks = () => {
-  const { dispatch } = useTasks();
-  const { fetchTasks, loading, error, tasks, pagination, filters } = useFetchTasks();
+  const { fetchTasks, createTask, updateTask, deleteTask, tasks, loading, error, pagination, filters, dispatch } = useTaskApi();
+  const navigate = useNavigate();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [deleteTaskId, setDeleteTaskId] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const navigate = useNavigate();
-
-  const createTask = useCreateTask();
-  const updateTask = useUpdateTask();
-  const deleteTask = useDeleteTask();
 
   useEffect(() => {
     fetchTasks();

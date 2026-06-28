@@ -1,19 +1,24 @@
 import { toast } from "react-toastify";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { taskAPI } from "../services/api";
 import { useTasks } from "../context/TaskContext";
 
-export const useFetchTasks = () => {
+export const useTaskApi = () => {
   const { state, dispatch } = useTasks();
+  const dispatchRef = useRef(dispatch);
+  dispatchRef.current = dispatch;
+
+  const fetchState = useRef(state);
+  fetchState.current = state;
 
   const fetchTasks = useCallback(async () => {
-    dispatch({ type: "FETCH_START" });
+    dispatchRef.current({ type: "FETCH_START" });
     try {
       const [tasksRes, statsRes] = await Promise.all([
-        taskAPI.getTasks(state.filters),
+        taskAPI.getTasks(fetchState.current.filters),
         taskAPI.getStats(),
       ]);
-      dispatch({
+      dispatchRef.current({
         type: "FETCH_SUCCESS",
         payload: {
           data: tasksRes.data.data,
@@ -22,82 +27,64 @@ export const useFetchTasks = () => {
         },
       });
     } catch (error) {
-      dispatch({
+      dispatchRef.current({
         type: "FETCH_ERROR",
         payload: error.response?.data?.message || "Failed to fetch tasks",
       });
       toast.error(error.response?.data?.message || "Failed to fetch tasks");
     }
-  }, [dispatch, state.filters]);
+  }, []);
 
-  return { fetchTasks, ...state };
-};
+  const createTask = useCallback(async (taskData) => {
+    try {
+      const res = await taskAPI.createTask(taskData);
+      dispatchRef.current({ type: "ADD_TASK", payload: res.data.data });
+      toast.success("Task created successfully");
+      await fetchTasks();
+      return true;
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to create task");
+      return false;
+    }
+  }, [fetchTasks]);
 
-export const useCreateTask = () => {
-  const { dispatch } = useTasks();
-  const { fetchTasks } = useFetchTasks();
+  const updateTask = useCallback(async (id, taskData) => {
+    try {
+      const res = await taskAPI.updateTask(id, taskData);
+      dispatchRef.current({ type: "UPDATE_TASK", payload: res.data.data });
+      toast.success("Task updated successfully");
+      await fetchTasks();
+      return true;
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to update task");
+      return false;
+    }
+  }, [fetchTasks]);
 
-  const createTask = useCallback(
-    async (taskData) => {
-      try {
-        const res = await taskAPI.createTask(taskData);
-        dispatch({ type: "ADD_TASK", payload: res.data.data });
-        toast.success("Task created successfully");
-        fetchTasks();
-        return true;
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to create task");
-        return false;
-      }
-    },
-    [dispatch, fetchTasks]
-  );
+  const deleteTask = useCallback(async (id) => {
+    try {
+      await taskAPI.deleteTask(id);
+      dispatchRef.current({ type: "DELETE_TASK", payload: id });
+      toast.success("Task deleted successfully");
+      await fetchTasks();
+      return true;
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to delete task");
+      return false;
+    }
+  }, [fetchTasks]);
 
-  return createTask;
-};
-
-export const useUpdateTask = () => {
-  const { dispatch } = useTasks();
-  const { fetchTasks } = useFetchTasks();
-
-  const updateTask = useCallback(
-    async (id, taskData) => {
-      try {
-        const res = await taskAPI.updateTask(id, taskData);
-        dispatch({ type: "UPDATE_TASK", payload: res.data.data });
-        toast.success("Task updated successfully");
-        fetchTasks();
-        return true;
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to update task");
-        return false;
-      }
-    },
-    [dispatch, fetchTasks]
-  );
-
-  return updateTask;
-};
-
-export const useDeleteTask = () => {
-  const { dispatch } = useTasks();
-  const { fetchTasks } = useFetchTasks();
-
-  const deleteTask = useCallback(
-    async (id) => {
-      try {
-        await taskAPI.deleteTask(id);
-        dispatch({ type: "DELETE_TASK", payload: id });
-        toast.success("Task deleted successfully");
-        fetchTasks();
-        return true;
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to delete task");
-        return false;
-      }
-    },
-    [dispatch, fetchTasks]
-  );
-
-  return deleteTask;
+  return {
+    fetchTasks,
+    createTask,
+    updateTask,
+    deleteTask,
+    tasks: state.tasks,
+    stats: state.stats,
+    loading: state.loading,
+    error: state.error,
+    pagination: state.pagination,
+    filters: state.filters,
+    dispatch: dispatchRef.current,
+  };
 };
